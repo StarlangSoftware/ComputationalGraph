@@ -5,19 +5,17 @@ import java.io.Serializable;
 public abstract class Scheduler implements Serializable {
 
     private double initialLearningRate;
-    private boolean initialized;
 
     public Scheduler(double initialLearningRate) {
         this.initialLearningRate = initialLearningRate;
-        this.initialized = true;
     }
 
     public Scheduler() {
-        this.initialized = false;
+        this.initialLearningRate = Double.NaN;
     }
 
     protected double getInitialLearningRate() {
-        if (!initialized) {
+        if (Double.isNaN(initialLearningRate)) {
             throw new IllegalArgumentException("Learning rate must be initialized first.");
         }
         return initialLearningRate;
@@ -25,7 +23,6 @@ public abstract class Scheduler implements Serializable {
 
     protected void setInitialLearningRate(double initialLearningRate) {
         this.initialLearningRate = initialLearningRate;
-        this.initialized = true;
     }
 
     public abstract double call(int epoch);
