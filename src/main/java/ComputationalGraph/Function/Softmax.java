@@ -17,17 +17,20 @@ public class Softmax implements Function, Serializable {
         double[] oldValues = tensor.getData();
         double[] values = new double[oldValues.length];
         int lastDimensionSize = tensor.getShape()[tensor.getShape().length - 1];
-        double sum = 0.0;
-        ArrayList<Double> sumList = new ArrayList<>();
-        for (int i = 0; i < oldValues.length; i++) {
-            sum += Math.exp(oldValues[i]);
-            if ((i + 1) % lastDimensionSize == 0) {
-                sumList.add(sum);
-                sum = 0.0;
+        for (int start = 0; start < oldValues.length; start += lastDimensionSize) {
+            int end = start + lastDimensionSize;
+            double max = Double.NEGATIVE_INFINITY;
+            for (int i = start; i < end; i++) {
+                max = Math.max(max, oldValues[i]);
             }
-        }
-        for (int i = 0; i < oldValues.length; i++) {
-            values[i] = Math.exp(oldValues[i]) / sumList.get(i / lastDimensionSize);
+            double sum = 0.0;
+            for (int i = start; i < end; i++) {
+                values[i] = Math.exp(oldValues[i] - max);
+                sum += values[i];
+            }
+            for (int i = start; i < end; i++) {
+                values[i] /= sum;
+            }
         }
         return new FunctionResults(new Tensor(values, tensor.getShape()));
     }

@@ -23,13 +23,13 @@ public class NeuralNet extends ComputationalGraph implements Serializable {
         ComputationalNode w1 = new MultiplicationNode(parameters.initializeWeights(new int[]{numberOfInputUnitsWithBiased, 4}, new Random(parameters.getSeed())));
         ComputationalNode a1 = this.addEdge(input, w1);
         ComputationalNode a1Sigmoid = this.addEdge(a1, new Sigmoid());
-        ComputationalNode a1SigmoidDropout = this.addEdge(a1Sigmoid, new Dropout(parameters.getDropout(), new Random(parameters.getSeed())), true);
+        ComputationalNode a1SigmoidDropout = this.addEdge(a1Sigmoid, new Dropout(parameters.getDropout(), parameters.getSeed()), true);
         // Second layer weights
         int numberOfHiddenUnitsInLayer2 = 20;
         ComputationalNode w2 = new MultiplicationNode(parameters.initializeWeights(new int[]{numberOfHiddenUnitsInLayer1 + 1, numberOfHiddenUnitsInLayer2}, new Random(parameters.getSeed())));
         ComputationalNode a2 = this.addEdge(a1SigmoidDropout, w2);
         ComputationalNode a2ELU = this.addEdge(a2, new ELU(3.0));
-        ComputationalNode a2ELUDropout = this.addEdge(a2ELU, new Dropout(parameters.getDropout(), new Random(parameters.getSeed())), true);
+        ComputationalNode a2ELUDropout = this.addEdge(a2ELU, new Dropout(parameters.getDropout(), parameters.getSeed()), true);
         // Output layer weights
         ComputationalNode w3 = new MultiplicationNode(parameters.initializeWeights(new int[]{21, 3}, new Random(parameters.getSeed())));
         ComputationalNode a3 = this.addEdge(a2ELUDropout, w3);
