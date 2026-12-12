@@ -265,28 +265,25 @@ public abstract class ComputationalGraph implements Serializable {
                 backward = child.getBackward();
             }
             if (child instanceof ConcatenatedNode) {
+                int dimension = ((ConcatenatedNode) child).getDimension();
                 int index = ((ConcatenatedNode) child).getIndex(node);
-                int blockSize = backward.getShape()[((ConcatenatedNode) child).getDimension()] / child.parentsSize();
-                int dimensions = blockSize;
-                int[] shape = new int[backward.getShape().length];
-                for (int i = 0; i < backward.getShape().length; i++) {
-                    if (((ConcatenatedNode) child).getDimension() > i) {
-                        shape[i] = backward.getShape()[i];
-                    } else if (((ConcatenatedNode) child).getDimension() < i) {
-                        dimensions *= backward.getShape()[i];
-                        shape[i] = backward.getShape()[i];
-                    } else {
-                        shape[i] = blockSize;
-                    }
+                int offset = 0;
+                for (int p = 0; p < index; p++) {
+                    offset += child.getParent(p).getValue().getShape()[dimension];
                 }
+                int[] shape = node.getValue().getShape().clone();
+                int inner = 1;
+                for (int i = dimension + 1; i < shape.length; i++) {
+                    inner *= shape[i];
+                }
+                int blockSize = shape[dimension] * inner;
+                int totalSize = backward.getShape()[dimension] * inner;
                 double[] childValues = backward.getData();
-                ArrayList<Double> newValues = new ArrayList<>();
-                int i = index * dimensions;
-                while (i < childValues.length) {
-                    for (int k = 0; k < dimensions; k++) {
-                        newValues.add(childValues[i + k]);
-                    }
-                    i += child.parentsSize() * dimensions;
+                double[] newValues = new double[node.getValue().getData().length];
+                int target = 0;
+                for (int start = offset * inner; start < childValues.length; start += totalSize) {
+                    System.arraycopy(childValues, start, newValues, target, blockSize);
+                    target += blockSize;
                 }
                 return new Tensor(newValues, shape);
             } else {
@@ -315,6 +312,41 @@ public abstract class ComputationalGraph implements Serializable {
     }
 
     /**
+     * Reduces a gradient to the shape of the node it belongs to. If the node was broadcast in the forward pass,
+     * its gradient is larger than its value. In that case, the gradient elements that correspond to the same
+     * value element are summed along every dimension where the value has size 1.
+     * @param gradient The gradient tensor, possibly with a broadcast (larger) shape.
+     * @param v The shape of the node's value. It must have the same number of dimensions as the gradient, and each
+     *          dimension must be either 1 or equal to the corresponding dimension of the gradient.
+     * @return A gradient tensor with shape v. The given gradient itself is returned if the shapes are already equal.
+     */
+    private Tensor sumToShape(Tensor gradient, int[] v) {
+        int[] b = gradient.getShape();
+        if (Arrays.equals(b, v)) {
+            return gradient;
+        }
+        int size = 1;
+        for (int d : v) {
+            size *= d;
+        }
+        double[] data = gradient.getData();
+        double[] values = new double[size];
+        for (int j = 0; j < data.length; j++) {
+            int rest = j, target = 0, stride = 1;
+            for (int d = v.length - 1; d >= 0; d--) {
+                int position = rest % b[d];
+                rest /= b[d];
+                if (v[d] != 1) {
+                    target += position * stride;
+                    stride *= v[d];
+                }
+            }
+            values[target] += data[j];
+        }
+        return new Tensor(values, v.clone());
+    }
+
+    /**
      * Performs backpropagation on the computational graph.
      */
     protected void backpropagation() {
@@ -331,6 +363,7 @@ public abstract class ComputationalGraph implements Serializable {
                     ComputationalNode child = node.getChild(i);
                     Tensor derivative = calculateDerivative(node, child);
                     if (derivative != null) {
+                        derivative = sumToShape(derivative, node.getValue().getShape());
                         if (node.getBackward() == null) {
                             node.setBackward(derivative);
                         } else {

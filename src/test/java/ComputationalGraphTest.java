@@ -1,5 +1,6 @@
 import Classification.Performance.ClassificationPerformance;
 import ComputationalGraph.*;
+import ComputationalGraph.Function.Negation;
 import ComputationalGraph.Loss.CrossEntropyLoss;
 import ComputationalGraph.Loss.Loss;
 import ComputationalGraph.Node.*;
@@ -18,7 +19,11 @@ public class ComputationalGraphTest {
 
     @Test
     public void testLinearPerceptronSingleInput() {
-        Loss dummyLoss = (inputNode, classNode, d) -> inputNode;
+        Loss dummyLoss = (inputNode, classNode, d) -> {
+            ComputationalNode negated = new FunctionNode(false, new Negation());
+            inputNode.add(negated);
+            return negated;
+        };
         LinearPerceptronSingleInput graph = new LinearPerceptronSingleInput(new NeuralNetworkParameter(1, 100, new StochasticGradientDescent(new ExponentialLR(0.1, 0.99)), dummyLoss, 0));
         graph.train(new ArrayList<>());
     }
@@ -55,16 +60,19 @@ public class ComputationalGraphTest {
                 trainList.add(new Tensor(values, new int[]{values.size()}));
             }
         }
-        NeuralNet graph = new NeuralNet(new NeuralNetworkParameter(1, 4, new AdamW(new ExponentialLR(0.002, 0.99), 0.9, 0.999, 1e-10, 0.5), new CrossEntropyLoss(), 0));
+        NeuralNet graph = new NeuralNet(new NeuralNetworkParameter(1, 28, new AdamW(new ExponentialLR(0.002, 0.99), 0.9, 0.999, 1e-10, 0.5), new CrossEntropyLoss(), 0));
         graph.train(trainList);
         ClassificationPerformance performance = graph.test(testList);
-        System.out.println("Accuracy: " + performance.getAccuracy());
         assertEquals(1.0, performance.getAccuracy(), 0.01);
     }
 
     @Test
     public void testFeatures() {
-        Loss dummyLoss = (inputNode, classNode, d) -> inputNode;
+        Loss dummyLoss = (inputNode, classNode, d) -> {
+            ComputationalNode negated = new FunctionNode(false, new Negation());
+            inputNode.add(negated);
+            return negated;
+        };
         ComputationalGraph graph = new ComputationalGraph(new NeuralNetworkParameter(1, 1, new StochasticGradientDescent(new ExponentialLR(0.1, 0.99)), dummyLoss, 0)) {
             @Override
             public void train(ArrayList<Tensor> trainSet) {

@@ -2,6 +2,7 @@ package ComputationalGraph.Loss;
 
 import ComputationalGraph.Function.DivideByDimensionSize;
 import ComputationalGraph.Function.Logarithm;
+import ComputationalGraph.Function.Negation;
 import ComputationalGraph.Node.ComputationalNode;
 import ComputationalGraph.Node.FunctionNode;
 import ComputationalGraph.Node.MultiplicationNode;
@@ -29,6 +30,8 @@ public class CrossEntropyLoss implements Loss, Serializable {
         logy.add(ylogy);
         ComputationalNode ylogyDivideByDimension = new FunctionNode(false, new DivideByDimensionSize(batchDimension));
         ylogy.add(ylogyDivideByDimension);
-        return ylogyDivideByDimension;
+        ComputationalNode negatedYlogyDivideByDimension = new FunctionNode(false, new Negation());
+        ylogyDivideByDimension.add(negatedYlogyDivideByDimension);
+        return negatedYlogyDivideByDimension;
     }
 }

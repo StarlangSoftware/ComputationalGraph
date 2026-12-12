@@ -20,14 +20,13 @@ public class HeUniformInitialization implements Initialization, Serializable {
     @Override
     public Tensor initialize(int[] shape, Random random) {
         int row = shape[shape.length - 2];
-        int column = shape[shape.length - 1];
         int total = 1;
         for (int j : shape) {
             total *= j;
         }
         double[] data = new double[total];
         for (int i = 0; i < total; i++) {
-            data[i] = ((Math.sqrt(6.0 / column) + Math.sqrt(6.0 / row)) * random.nextDouble()) - Math.sqrt(6.0 / row);
+            data[i] = (2 * random.nextDouble() - 1) * Math.sqrt(6.0 / row);
         }
         return new Tensor(data, shape);
     }

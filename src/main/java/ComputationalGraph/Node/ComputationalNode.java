@@ -99,7 +99,7 @@ public class ComputationalNode implements Serializable {
     }
 
     public void updateValue() {
-        this.setValue(value.add(backward));
+        this.setValue(value.subtract(backward));
     }
 
     public Tensor getBackward() {
